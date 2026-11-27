@@ -52,7 +52,7 @@ export function AdminDashboard() {
     setTimeout(() => setSaveToast(null), 3200);
   }
 
-  function handleSelectPlan(plan: PlanTier) {
+  async function handleSelectPlan(plan: PlanTier) {
     const next: ShopConfig =
       plan === "FREE"
         ? {
@@ -71,15 +71,19 @@ export function AdminDashboard() {
                 ? [...DEFAULT_RATING_CATEGORIES]
                 : config.ratingCategories,
           };
-    persistShop(next);
-    showToast(
+    const { synced } = await persistShop(next);
+    const planMessage =
       plan === "PRO"
-        ? "已切換至專業版 ($199/月)：解鎖 LINE 即時私訊引導、多維度評分與品牌客製化（已自動儲存）。"
-        : "已切換至免費版 ($0)：僅保留單一總體星等與 Email 客訴通知，進階功能已鎖定（已自動儲存）。",
+        ? "已切換至專業版 ($199/月)：解鎖 LINE 即時私訊引導、多維度評分與品牌客製化"
+        : "已切換至免費版 ($0)：僅保留單一總體星等與 Email 客訴通知，進階功能已鎖定";
+    showToast(
+      synced
+        ? `${planMessage}（已儲存至雲端資料庫）。`
+        : `${planMessage}（僅儲存於本機，雲端同步失敗）。`,
     );
   }
 
-  function handleSave() {
+  async function handleSave() {
     const normalized: ShopConfig = {
       ...config,
       lineId:
@@ -87,25 +91,37 @@ export function AdminDashboard() {
           ? normalizeLineOfficialId(config.lineId) || `@${config.shopId}`
           : config.lineId,
     };
-    persistShop(normalized);
-    showToast("門市設定已寫入本機持久化儲存，重新整理或開啟顧客評分頁皆會保留。");
+    const { synced } = await persistShop(normalized);
+    showToast(
+      synced
+        ? "門市設定已儲存至雲端資料庫，所有裝置的顧客評分頁將同步顯示。"
+        : "雲端同步失敗，設定僅保留於本機瀏覽器。請確認 Vercel Postgres 已連接至此專案。",
+    );
   }
 
-  function handleResetDefaults() {
-    resetSelectedShop();
-    showToast("已還原為預設示範門市資料。");
+  async function handleResetDefaults() {
+    const { synced } = await resetSelectedShop();
+    showToast(
+      synced
+        ? "已還原為預設示範門市資料，並同步至雲端資料庫。"
+        : "已還原為預設示範門市資料（僅本機，雲端同步失敗）。",
+    );
   }
 
-  function handleCreateCustomShop() {
+  async function handleCreateCustomShop() {
     const cleaned = sanitizeShopId(newShopIdInput);
     if (!cleaned) {
       showToast("門市代碼僅限英數字、底線與連字號（例如：cafe02）。");
       return;
     }
-    createOrSwitchShop(cleaned);
+    const { synced } = await createOrSwitchShop(cleaned);
     setNewShopIdInput("");
     setShowNewShopInput(false);
-    showToast(`已建立並切換至門市代碼：${cleaned}`);
+    showToast(
+      synced
+        ? `已建立並切換至門市代碼：${cleaned}（已寫入雲端資料庫）`
+        : `已建立並切換至門市代碼：${cleaned}（雲端同步失敗，僅本機）`,
+    );
   }
 
   const shopList = Object.values(shops);

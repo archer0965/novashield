@@ -2,59 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  DEFAULT_RATING_CATEGORIES,
   MOCK_SHOPS,
   createFallbackShopConfig,
   getInitialShopConfig,
 } from "./mockData";
+import { normalizeShopConfig } from "./shopNormalize";
 import type { ShopConfig } from "./types";
 
 const STORAGE_KEY = "novashield:shops:v4";
 const SYNC_EVENT = "novashield:shops-updated";
 
-function normalizeShopConfig(
-  shopId: string,
-  partial?: Partial<ShopConfig>,
-): ShopConfig {
-  const base = getInitialShopConfig(shopId);
-  if (!partial) {
-    return base;
-  }
-
-  const rawCategories = Array.isArray(partial.ratingCategories)
-    ? partial.ratingCategories
-        .map((c) => (typeof c === "string" ? c.trim() : ""))
-        .filter(Boolean)
-    : base.ratingCategories;
-
-  const plan =
-    partial.plan === "FREE" || partial.plan === "PRO" ? partial.plan : base.plan;
-
-  const thresholdRaw =
-    typeof partial.thresholdStar === "number"
-      ? Math.round(partial.thresholdStar)
-      : base.thresholdStar;
-
-  return {
-    ...base,
-    ...partial,
-    shopId,
-    plan,
-    thresholdStar: Math.max(2, Math.min(5, thresholdRaw)),
-    ratingCategories:
-      rawCategories.length > 0 ? rawCategories : [...DEFAULT_RATING_CATEGORIES],
-    logoUrl: partial.logoUrl ?? base.logoUrl ?? "",
-    brandColor: partial.brandColor || base.brandColor || "#F59E0B",
-    lineId: partial.lineId ?? base.lineId,
-    emailNotification: partial.emailNotification ?? base.emailNotification,
-    emailFormEndpoint: partial.emailFormEndpoint ?? base.emailFormEndpoint ?? "",
-    ratingMode:
-      partial.ratingMode === "single" || partial.ratingMode === "multi"
-        ? partial.ratingMode
-        : plan === "FREE"
-          ? "single"
-          : "multi",
-  };
+export interface PersistResult {
+  config: ShopConfig;
+  synced: boolean;
 }
 
 export function readShopsFromStorage(): Record<string, ShopConfig> {
@@ -83,11 +43,13 @@ export function readShopsFromStorage(): Record<string, ShopConfig> {
   }
 }
 
-export function writeShopsToStorage(shops: Record<string, ShopConfig>): void {
+function writeLocalCache(shops: Record<string, ShopConfig>, notify: boolean): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(shops));
-    window.dispatchEvent(new CustomEvent(SYNC_EVENT));
+    if (notify) {
+      window.dispatchEvent(new CustomEvent(SYNC_EVENT));
+    }
   } catch {
     // ignore storage quota errors
   }
@@ -101,47 +63,120 @@ export function getStoredShopById(shopId: string): ShopConfig {
 export function saveShopToStorage(config: ShopConfig): Record<string, ShopConfig> {
   const all = readShopsFromStorage();
   all[config.shopId] = normalizeShopConfig(config.shopId, config);
-  writeShopsToStorage(all);
+  writeLocalCache(all, true);
   return all;
 }
 
-export function resetShopInStorage(shopId: string): ShopConfig {
-  const defaultConfig = MOCK_SHOPS[shopId]
-    ? normalizeShopConfig(shopId)
-    : createFallbackShopConfig(shopId);
-  saveShopToStorage(defaultConfig);
-  return defaultConfig;
+async function fetchRemoteShop(shopId: string): Promise<ShopConfig | null> {
+  try {
+    const response = await fetch(`/api/shops/${encodeURIComponent(shopId)}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { ok?: boolean; config?: ShopConfig };
+    return data.ok && data.config ? normalizeShopConfig(shopId, data.config) : null;
+  } catch {
+    return null;
+  }
 }
 
+async function fetchRemoteShops(): Promise<Record<string, ShopConfig> | null> {
+  try {
+    const response = await fetch("/api/shops", { cache: "no-store" });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      ok?: boolean;
+      shops?: Record<string, Partial<ShopConfig>>;
+    };
+    if (!data.ok || !data.shops) return null;
+    const result: Record<string, ShopConfig> = {};
+    for (const [id, entry] of Object.entries(data.shops)) {
+      result[id] = normalizeShopConfig(id, entry);
+    }
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+async function saveRemoteShop(config: ShopConfig): Promise<boolean> {
+  try {
+    const response = await fetch(
+      `/api/shops/${encodeURIComponent(config.shopId)}`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config),
+      },
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function persistShopEverywhere(
+  config: ShopConfig,
+): Promise<PersistResult> {
+  const normalized = normalizeShopConfig(config.shopId, config);
+  saveShopToStorage(normalized);
+  const synced = await saveRemoteShop(normalized);
+  return { config: normalized, synced };
+}
+
+/**
+ * C-side (/feedback/[shopId]): renders the server-provided config immediately,
+ * then replaces it with the latest shared config from the database when reachable.
+ */
 export function usePersistedShop(shopId: string, initialShop: ShopConfig) {
   const [shop, setShop] = useState<ShopConfig>(initialShop);
   const [hydrated, setHydrated] = useState(false);
 
-  const refresh = useCallback(() => {
-    setShop(getStoredShopById(shopId));
-    setHydrated(true);
-  }, [shopId]);
-
   useEffect(() => {
-    refresh();
+    let cancelled = false;
+
+    const applyLocal = () => {
+      setShop(getStoredShopById(shopId));
+    };
+
+    const syncFromServer = async () => {
+      const remote = await fetchRemoteShop(shopId);
+      if (cancelled) return;
+      if (remote) {
+        setShop(remote);
+        writeLocalCache({ ...readShopsFromStorage(), [shopId]: remote }, false);
+      } else {
+        applyLocal();
+      }
+      setHydrated(true);
+    };
+
+    applyLocal();
+    void syncFromServer();
+
     const onStorage = (event: StorageEvent) => {
       if (!event.key || event.key === STORAGE_KEY) {
-        refresh();
+        applyLocal();
       }
     };
-    const onCustomSync = () => refresh();
+    const onCustomSync = () => applyLocal();
 
     window.addEventListener("storage", onStorage);
     window.addEventListener(SYNC_EVENT, onCustomSync);
     return () => {
+      cancelled = true;
       window.removeEventListener("storage", onStorage);
       window.removeEventListener(SYNC_EVENT, onCustomSync);
     };
-  }, [refresh]);
+  }, [shopId]);
 
   return { shop, hydrated };
 }
 
+/**
+ * B-side (/admin): loads every shop from the database (falling back to local cache
+ * and built-in demos) and saves changes to both the database and local cache.
+ */
 export function useShopStore(initialShopId: string) {
   const [shops, setShops] = useState<Record<string, ShopConfig>>(MOCK_SHOPS);
   const [selectedShopId, setSelectedShopId] = useState<string>(initialShopId);
@@ -149,44 +184,63 @@ export function useShopStore(initialShopId: string) {
     getInitialShopConfig(initialShopId),
   );
   const [hydrated, setHydrated] = useState(false);
+  const [databaseReady, setDatabaseReady] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const loaded = readShopsFromStorage();
-    setShops(loaded);
-    setDraft(loaded[selectedShopId] ?? createFallbackShopConfig(selectedShopId));
-    setHydrated(true);
+    let cancelled = false;
+
+    const load = async () => {
+      const local = readShopsFromStorage();
+      const remote = await fetchRemoteShops();
+      if (cancelled) return;
+
+      const merged = remote ? { ...local, ...remote } : local;
+      setDatabaseReady(remote !== null);
+      setShops(merged);
+      setDraft(merged[selectedShopId] ?? createFallbackShopConfig(selectedShopId));
+      writeLocalCache(merged, false);
+      setHydrated(true);
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedShopId]);
 
   const selectShop = useCallback((shopId: string) => {
     setSelectedShopId(shopId);
     const loaded = readShopsFromStorage();
-    setShops(loaded);
+    setShops((prev) => ({ ...prev, ...loaded }));
     setDraft(loaded[shopId] ?? createFallbackShopConfig(shopId));
   }, []);
 
-  const persistShop = useCallback((nextConfig: ShopConfig) => {
-    const normalized = normalizeShopConfig(nextConfig.shopId, nextConfig);
-    const updatedAll = saveShopToStorage(normalized);
-    setShops(updatedAll);
-    setDraft(normalized);
-    return normalized;
+  const persistShop = useCallback(async (nextConfig: ShopConfig) => {
+    const result = await persistShopEverywhere(nextConfig);
+    setShops((prev) => ({ ...prev, [result.config.shopId]: result.config }));
+    setDraft(result.config);
+    setDatabaseReady((prev) => (result.synced ? true : prev));
+    return result;
   }, []);
 
-  const resetSelectedShop = useCallback(() => {
-    const restored = resetShopInStorage(selectedShopId);
-    setShops(readShopsFromStorage());
-    setDraft(restored);
-    return restored;
+  const resetSelectedShop = useCallback(async () => {
+    const defaults = MOCK_SHOPS[selectedShopId]
+      ? normalizeShopConfig(selectedShopId)
+      : createFallbackShopConfig(selectedShopId);
+    const result = await persistShopEverywhere(defaults);
+    setShops((prev) => ({ ...prev, [selectedShopId]: result.config }));
+    setDraft(result.config);
+    return result;
   }, [selectedShopId]);
 
-  const createOrSwitchShop = useCallback((shopId: string) => {
+  const createOrSwitchShop = useCallback(async (shopId: string) => {
     const existing = readShopsFromStorage()[shopId];
     const target = existing ?? createFallbackShopConfig(shopId);
-    const updatedAll = saveShopToStorage(target);
-    setShops(updatedAll);
+    const result = await persistShopEverywhere(target);
+    setShops((prev) => ({ ...prev, [shopId]: result.config }));
     setSelectedShopId(shopId);
-    setDraft(target);
-    return target;
+    setDraft(result.config);
+    return result;
   }, []);
 
   return {
@@ -194,6 +248,7 @@ export function useShopStore(initialShopId: string) {
     selectedShopId,
     draft,
     hydrated,
+    databaseReady,
     setDraft,
     selectShop,
     persistShop,
