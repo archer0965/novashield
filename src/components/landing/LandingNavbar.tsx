@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Menu, Shield, Sparkles, X } from "lucide-react";
-import { NOVAOS_HUB_URL } from "@/lib/subscription";
+import { Menu, Shield, Sparkles, X } from "lucide-react";
+import { NovaOsEcosystemMenu } from "@/components/NovaOsEcosystemMenu";
+import { NOVAOS_HUB_URL, NOVAOS_LINE_ID, NOVAOS_LINE_URL } from "@/lib/novaos-trust";
 
 const NAV_LINKS = [
   { href: "#features", label: "產品特色" },
@@ -56,15 +57,7 @@ export function LandingNavbar() {
               {link.label}
             </a>
           ))}
-          <a
-            href={NOVAOS_HUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 transition hover:text-amber-800"
-          >
-            <span>拓新雲端主站</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          <NovaOsEcosystemMenu />
         </nav>
 
         {/* Desktop Right Actions */}
@@ -114,6 +107,24 @@ export function LandingNavbar() {
                 {link.label}
               </a>
             ))}
+            <a
+              href={NOVAOS_HUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-amber-700 transition hover:bg-amber-50"
+            >
+              返回拓新雲端 NovaOS 主站 ↗
+            </a>
+            <a
+              href={NOVAOS_LINE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+            >
+              官方 LINE 客服（{NOVAOS_LINE_ID}） ↗
+            </a>
           </nav>
 
           <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">

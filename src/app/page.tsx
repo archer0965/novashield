@@ -14,6 +14,13 @@ import { HeroPhoneMockup } from "@/components/landing/HeroPhoneMockup";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
 import { MerchantTermsSection } from "@/components/legal/MerchantTermsSection";
+import {
+  NOVAOS_HUB_URL,
+  NOVAOS_LEGAL,
+  NOVAOS_LINE_ID,
+  NOVAOS_LINE_URL,
+  NOVAOS_MATRIX,
+} from "@/lib/novaos-trust";
 
 const FEATURES = [
   {
@@ -304,12 +311,79 @@ export default function HomePage() {
                 進入店家後台
               </Link>
               <a
-                href="https://paycheck.com.de"
+                href={NOVAOS_LEGAL.memberCenter}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="transition hover:text-white"
               >
-                返回拓新雲端 NovaOS 主站
+                NovaOS 會員中心
+              </a>
+              <a
+                href={NOVAOS_LINE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-emerald-300 transition hover:text-emerald-200"
+              >
+                官方 LINE 客服（{NOVAOS_LINE_ID}）
+              </a>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6 text-xs text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="font-semibold text-slate-300">拓新雲端旗下網站：</span>
+              {NOVAOS_MATRIX.filter((p) => p.id !== "novashield").map((p) => (
+                <a
+                  key={p.id}
+                  href={p.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition hover:text-white"
+                >
+                  {p.name}
+                </a>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a
+                href={NOVAOS_LEGAL.hub}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                法律中心
+              </a>
+              <a
+                href={NOVAOS_LEGAL.terms}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                服務條款
+              </a>
+              <a
+                href={NOVAOS_LEGAL.privacy}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                隱私權政策
+              </a>
+              <a
+                href={NOVAOS_LEGAL.refund}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                退款政策
+              </a>
+              <a
+                href={NOVAOS_HUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                返回 NovaOS 主站
               </a>
             </div>
           </div>
