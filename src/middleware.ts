@@ -10,14 +10,9 @@ const HUB_NOVASHIELD_BASE = "https://paycheck.com.de/novashield";
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  if (pathname.startsWith("/api/")) {
-    return NextResponse.json(
-      {
-        error: "Nova商譽寶已整合至拓新雲端主站，請使用 https://paycheck.com.de/novashield",
-        redirectUrl: `${HUB_NOVASHIELD_BASE}/admin`,
-      },
-      { status: 308, headers: { Location: `${HUB_NOVASHIELD_BASE}${pathname}${search}` } },
-    );
+  // 舊獨立站仍持有 Neon 店家資料；API 回呼與 QR 回饋頁須維持可用，避免付款回呼被 308 擋下或顧客掃碼失效。
+  if (pathname.startsWith("/api/") || pathname.startsWith("/feedback/")) {
+    return NextResponse.next();
   }
 
   const suffix = pathname === "/" ? "" : pathname;
