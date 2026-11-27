@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Lock } from "lucide-react";
+import { CreditCard, Lock } from "lucide-react";
 
 interface ProUpgradeCardProps {
   onUpgrade?: () => void;
@@ -15,11 +15,16 @@ export function ProUpgradeCard({ onUpgrade, detail }: ProUpgradeCardProps) {
           <Lock className="h-4 w-4" />
         </div>
         <div>
-          <p className="text-sm font-bold text-slate-900">
-            升級專業版 ($199/月) 解鎖 LINE 即時私訊對話與多維度評分
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-md bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+              付費升級開啟功能
+            </span>
+            <p className="text-sm font-bold text-slate-900">
+              升級專業版 ($199/月 或 $1,990/年) 解鎖 LINE 即時私訊對話與多維度評分
+            </p>
+          </div>
           {detail && (
-            <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
               {detail}
             </p>
           )}
@@ -30,10 +35,10 @@ export function ProUpgradeCard({ onUpgrade, detail }: ProUpgradeCardProps) {
         <button
           type="button"
           onClick={onUpgrade}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-amber-600 active:scale-[0.99]"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-3.5 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:bg-slate-800 active:scale-[0.99]"
         >
-          <Crown className="h-3.5 w-3.5" />
-          <span>切換專業版解鎖</span>
+          <CreditCard className="h-3.5 w-3.5 text-[#F59E0B]" />
+          <span>付費升級開啟功能</span>
         </button>
       )}
     </div>

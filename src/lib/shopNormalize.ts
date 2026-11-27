@@ -2,7 +2,8 @@ import {
   DEFAULT_RATING_CATEGORIES,
   getInitialShopConfig,
 } from "./mockData";
-import type { ShopConfig } from "./types";
+import { resolveEffectivePlan } from "./subscription";
+import type { BillingCycle, PlanTier, ShopConfig } from "./types";
 
 export function normalizeShopConfig(
   shopId: string,
@@ -10,7 +11,15 @@ export function normalizeShopConfig(
 ): ShopConfig {
   const base = getInitialShopConfig(shopId);
   if (!partial) {
-    return base;
+    const { effectivePlan, expired } = resolveEffectivePlan(
+      base.plan,
+      base.planExpiresAt,
+    );
+    return {
+      ...base,
+      plan: effectivePlan,
+      subscriptionExpired: expired,
+    };
   }
 
   const rawCategories = Array.isArray(partial.ratingCategories)
@@ -20,8 +29,23 @@ export function normalizeShopConfig(
         .slice(0, 8)
     : base.ratingCategories;
 
-  const plan =
+  const rawPlan: PlanTier =
     partial.plan === "FREE" || partial.plan === "PRO" ? partial.plan : base.plan;
+
+  const planExpiresAt =
+    partial.planExpiresAt !== undefined
+      ? partial.planExpiresAt
+      : (base.planExpiresAt ?? null);
+
+  const { effectivePlan, expired } = resolveEffectivePlan(
+    rawPlan,
+    planExpiresAt,
+  );
+
+  const billingCycle: BillingCycle | null =
+    partial.billingCycle === "monthly" || partial.billingCycle === "yearly"
+      ? partial.billingCycle
+      : (base.billingCycle ?? null);
 
   const thresholdRaw =
     typeof partial.thresholdStar === "number"
@@ -36,7 +60,10 @@ export function normalizeShopConfig(
       typeof partial.shopName === "string" && partial.shopName.trim()
         ? partial.shopName.trim().slice(0, 80)
         : base.shopName,
-    plan,
+    plan: effectivePlan,
+    billingCycle,
+    planExpiresAt,
+    subscriptionExpired: expired,
     thresholdStar: Math.max(2, Math.min(5, thresholdRaw)),
     ratingCategories:
       rawCategories.length > 0 ? rawCategories : [...DEFAULT_RATING_CATEGORIES],
@@ -46,10 +73,10 @@ export function normalizeShopConfig(
     emailNotification: partial.emailNotification ?? base.emailNotification,
     emailFormEndpoint: partial.emailFormEndpoint ?? base.emailFormEndpoint ?? "",
     ratingMode:
-      partial.ratingMode === "single" || partial.ratingMode === "multi"
-        ? partial.ratingMode
-        : plan === "FREE"
-          ? "single"
+      effectivePlan === "FREE"
+        ? "single"
+        : partial.ratingMode === "single" || partial.ratingMode === "multi"
+          ? partial.ratingMode
           : "multi",
   };
 }

@@ -9,7 +9,7 @@ import {
 import { normalizeShopConfig } from "./shopNormalize";
 import type { ShopConfig } from "./types";
 
-const STORAGE_KEY = "novashield:shops:v4";
+const STORAGE_KEY = "novashield:shops:v5";
 const SYNC_EVENT = "novashield:shops-updated";
 
 export interface PersistResult {
@@ -99,7 +99,9 @@ async function fetchRemoteShops(): Promise<Record<string, ShopConfig> | null> {
   }
 }
 
-async function saveRemoteShop(config: ShopConfig): Promise<boolean> {
+async function saveRemoteShop(
+  config: ShopConfig,
+): Promise<{ ok: boolean; config?: ShopConfig }> {
   try {
     const response = await fetch(
       `/api/shops/${encodeURIComponent(config.shopId)}`,
@@ -109,9 +111,14 @@ async function saveRemoteShop(config: ShopConfig): Promise<boolean> {
         body: JSON.stringify(config),
       },
     );
-    return response.ok;
+    if (!response.ok) return { ok: false };
+    const data = (await response.json()) as { ok?: boolean; config?: ShopConfig };
+    return {
+      ok: Boolean(data.ok),
+      config: data.config ? normalizeShopConfig(config.shopId, data.config) : undefined,
+    };
   } catch {
-    return false;
+    return { ok: false };
   }
 }
 
@@ -119,15 +126,12 @@ export async function persistShopEverywhere(
   config: ShopConfig,
 ): Promise<PersistResult> {
   const normalized = normalizeShopConfig(config.shopId, config);
-  saveShopToStorage(normalized);
-  const synced = await saveRemoteShop(normalized);
-  return { config: normalized, synced };
+  const remote = await saveRemoteShop(normalized);
+  const authoritative = remote.config ?? normalized;
+  saveShopToStorage(authoritative);
+  return { config: authoritative, synced: remote.ok };
 }
 
-/**
- * C-side (/feedback/[shopId]): renders the server-provided config immediately,
- * then replaces it with the latest shared config from the database when reachable.
- */
 export function usePersistedShop(shopId: string, initialShop: ShopConfig) {
   const [shop, setShop] = useState<ShopConfig>(initialShop);
   const [hydrated, setHydrated] = useState(false);
@@ -151,7 +155,6 @@ export function usePersistedShop(shopId: string, initialShop: ShopConfig) {
       setHydrated(true);
     };
 
-    applyLocal();
     void syncFromServer();
 
     const onStorage = (event: StorageEvent) => {
@@ -173,10 +176,6 @@ export function usePersistedShop(shopId: string, initialShop: ShopConfig) {
   return { shop, hydrated };
 }
 
-/**
- * B-side (/admin): loads every shop from the database (falling back to local cache
- * and built-in demos) and saves changes to both the database and local cache.
- */
 export function useShopStore(initialShopId: string) {
   const [shops, setShops] = useState<Record<string, ShopConfig>>(MOCK_SHOPS);
   const [selectedShopId, setSelectedShopId] = useState<string>(initialShopId);
@@ -186,27 +185,20 @@ export function useShopStore(initialShopId: string) {
   const [hydrated, setHydrated] = useState(false);
   const [databaseReady, setDatabaseReady] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      const local = readShopsFromStorage();
-      const remote = await fetchRemoteShops();
-      if (cancelled) return;
-
-      const merged = remote ? { ...local, ...remote } : local;
-      setDatabaseReady(remote !== null);
-      setShops(merged);
-      setDraft(merged[selectedShopId] ?? createFallbackShopConfig(selectedShopId));
-      writeLocalCache(merged, false);
-      setHydrated(true);
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
+  const refreshFromServer = useCallback(async () => {
+    const local = readShopsFromStorage();
+    const remote = await fetchRemoteShops();
+    const merged = remote ? { ...local, ...remote } : local;
+    setDatabaseReady(remote !== null);
+    setShops(merged);
+    setDraft(merged[selectedShopId] ?? createFallbackShopConfig(selectedShopId));
+    writeLocalCache(merged, false);
+    setHydrated(true);
   }, [selectedShopId]);
+
+  useEffect(() => {
+    void refreshFromServer();
+  }, [refreshFromServer]);
 
   const selectShop = useCallback((shopId: string) => {
     setSelectedShopId(shopId);
@@ -254,5 +246,6 @@ export function useShopStore(initialShopId: string) {
     persistShop,
     resetSelectedShop,
     createOrSwitchShop,
+    refreshFromServer,
   };
 }

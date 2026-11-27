@@ -44,25 +44,25 @@ const FEATURES = [
 
 const DEMO_LINKS = [
   {
-    href: "/feedback/shop123",
-    badge: "專業版 C 端體驗",
-    badgeClass: "bg-amber-100 text-amber-800",
-    title: "山木日和咖啡廳・大安店",
-    detail: "多維度評分 × 自訂 Logo × LINE 私訊跳轉",
-  },
-  {
     href: "/feedback/bistro88",
-    badge: "專業版 4 維度體驗",
+    badge: "專業版效果展示",
     badgeClass: "bg-[#0F172A] text-amber-300",
     title: "暮光義式餐酒館・信義旗艦",
-    detail: "曜石黑品牌主題色 × LINE @bistro88",
+    detail: "多維度評分 × 品牌主題色 × LINE @bistro88 私訊跳轉",
+  },
+  {
+    href: "/feedback/shop123",
+    badge: "免費版 C 端體驗",
+    badgeClass: "bg-slate-200 text-slate-700",
+    title: "山木日和咖啡廳・大安店",
+    detail: "單一總體星等 × Email 客訴通知（升級後解鎖多維度與 LINE）",
   },
   {
     href: "/feedback/shop-free",
     badge: "免費版 C 端體驗",
     badgeClass: "bg-slate-200 text-slate-700",
     title: "暖暖手作早餐店",
-    detail: "單一總體星等 × Email 客訴通知（無 LINE）",
+    detail: "單一總體星等 × Email 客訴通知（無 LINE 跳轉）",
   },
 ];
 
@@ -106,7 +106,7 @@ export default function HomePage() {
                 </Link>
 
                 <Link
-                  href="/admin?shop=shop123"
+                  href="/admin?shop=shop123#upgrade"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#F59E0B] bg-white px-7 py-4 text-sm font-extrabold text-[#0F172A] shadow-2xs transition hover:bg-amber-50 active:scale-[0.99] sm:w-auto sm:text-base"
                 >
                   <Crown className="h-4 w-4 text-[#F59E0B]" />
@@ -303,6 +303,14 @@ export default function HomePage() {
               <Link href="/admin" className="text-[#F59E0B] hover:text-amber-300">
                 進入店家後台
               </Link>
+              <a
+                href="https://paycheck.com.de"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-white"
+              >
+                返回拓新雲端 NovaOS 主站
+              </a>
             </div>
           </div>
 

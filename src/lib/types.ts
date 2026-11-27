@@ -1,5 +1,7 @@
 export type PlanTier = "FREE" | "PRO";
 
+export type BillingCycle = "monthly" | "yearly";
+
 export type RatingMode = "single" | "multi";
 
 export interface ShopConfig {
@@ -8,10 +10,14 @@ export interface ShopConfig {
   logoUrl?: string;
   googleReviewUrl: string;
   lineId: string; // 例如 @ourshop
-  plan: PlanTier; // 免費版或專業版 (預設可透過切換模擬)
+  plan: PlanTier; // 免費版或專業版（專業版僅於綠界付款成功後由伺服器開通）
+  billingCycle?: BillingCycle | null;
+  planExpiresAt?: string | null; // ISO 8601 到期時間
+  reminder3dSentFor?: string | null;
+  subscriptionExpired?: boolean;
   thresholdStar: number; // 預設 4 星
   ratingCategories: string[]; // 專業版可自訂，如 ['餐點品質', '服務態度', '環境衛生']
-  emailNotification: string; // 免費版接收客訴信箱
+  emailNotification: string; // 店家信箱（免費版客訴通知 + 專業版到期前3天繳費提醒）
   tagline?: string;
   brandColor?: string;
   emailFormEndpoint?: string;

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, Shield, Sparkles, X } from "lucide-react";
+import { ExternalLink, Menu, Shield, Sparkles, X } from "lucide-react";
+import { NOVAOS_HUB_URL } from "@/lib/subscription";
 
 const NAV_LINKS = [
   { href: "#features", label: "產品特色" },
@@ -55,6 +56,15 @@ export function LandingNavbar() {
               {link.label}
             </a>
           ))}
+          <a
+            href={NOVAOS_HUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 transition hover:text-amber-800"
+          >
+            <span>拓新雲端主站</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
         </nav>
 
         {/* Desktop Right Actions */}

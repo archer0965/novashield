@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Crown, Sparkles, X, Zap } from "lucide-react";
-import type { PlanTier } from "@/lib/types";
+import { Check, CreditCard, Crown, Sparkles, X, Zap } from "lucide-react";
+import type { BillingCycle, PlanTier } from "@/lib/types";
 
 interface PricingSectionProps {
   activePlan?: PlanTier;
-  onSelectPlan?: (plan: PlanTier) => void;
+  onUpgradeClick?: (cycle: BillingCycle) => void;
   compact?: boolean;
 }
 
@@ -28,19 +28,20 @@ const PRO_FEATURES = [
   "解鎖多維度自訂評分項目（餐點品質、服務態度、環境衛生自由增減）",
   "解鎖上傳自訂 Logo 與品牌主題色客製化",
   "彈性調整分流星等門檻（3 / 4 / 5 星自由設定）",
-  "包含免費版所有基礎功能，純軟體雲端免硬體",
+  "到期前 3 天自動寄送 Email 繳費提醒，透過綠界 ECPay 安全續費",
 ];
 
 export function PricingSection({
   activePlan,
-  onSelectPlan,
+  onUpgradeClick,
   compact = false,
 }: PricingSectionProps) {
-  const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
+  const [billing, setBilling] = useState<BillingCycle>("monthly");
 
   return (
     <section
-      className={`rounded-2xl border border-slate-200/80 bg-white shadow-sm ${
+      id="upgrade"
+      className={`scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white shadow-sm ${
         compact ? "p-5" : "p-6 sm:p-8"
       }`}
     >
@@ -48,13 +49,13 @@ export function PricingSection({
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
             <Sparkles className="h-3.5 w-3.5" />
-            純軟體 SaaS 訂閱方案・無實體商品綁約
+            綠界 ECPay 安全收款・付款成功立即自動開通
           </span>
           <h2 className="mt-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
             免費版與專業版功能權限比較
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            免費版支援基礎單一星等與 Email 通知；升級專業版全面解鎖 LINE 即時私訊、多維度評分與品牌客製化。
+            免費版支援基礎單一星等與 Email 通知；付費升級專業版即解鎖 LINE 即時私訊、多維度評分與品牌客製化。
           </p>
         </div>
 
@@ -115,7 +116,9 @@ export function PricingSection({
               <span className="text-3xl font-extrabold tracking-tight text-slate-900">
                 $0
               </span>
-              <span className="text-sm font-medium text-slate-500">/ 月（永久免費）</span>
+              <span className="text-sm font-medium text-slate-500">
+                / 月（永久免費）
+              </span>
             </div>
             <p className="mt-1.5 text-xs text-slate-500">
               適合個人小店快速建立基礎星等評分與 Email 客訴通知表單。
@@ -144,24 +147,18 @@ export function PricingSection({
           </div>
 
           <div className="mt-6">
-            {onSelectPlan ? (
-              <button
-                type="button"
-                onClick={() => onSelectPlan("FREE")}
-                className={`w-full rounded-xl px-4 py-2.5 text-sm font-bold transition ${
-                  activePlan === "FREE"
-                    ? "bg-slate-200 text-slate-700"
-                    : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
-                }`}
-              >
-                {activePlan === "FREE" ? "使用中（免費版）" : "切換預覽免費版"}
-              </button>
+            {activePlan ? (
+              <div className="w-full rounded-xl bg-slate-100 px-4 py-2.5 text-center text-xs font-bold text-slate-600">
+                {activePlan === "FREE"
+                  ? "目前使用中（付費功能已鎖定）"
+                  : "已升級為專業版"}
+              </div>
             ) : (
               <Link
                 href="/admin?shop=shop-free"
                 className="block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-center text-sm font-bold text-slate-800 transition hover:bg-slate-50"
               >
-                體驗免費版（單一星等 + Email）
+                免費開始使用
               </Link>
             )}
           </div>
@@ -184,7 +181,7 @@ export function PricingSection({
                 <h3 className="text-base font-bold text-slate-900">專業版 PRO</h3>
               </div>
               <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                {activePlan === "PRO" ? "目前方案" : "門市首選"}
+                {activePlan === "PRO" ? "已付費開通" : "門市首選"}
               </span>
             </div>
 
@@ -210,7 +207,7 @@ export function PricingSection({
               )}
             </div>
             <p className="mt-1.5 text-xs text-slate-600">
-              完整解鎖 LINE 即時私訊引導、多維度評分與品牌視覺客製化。
+              透過綠界 ECPay 付款完成後立即解鎖全功能，到期前 3 天自動寄信提醒續費。
             </p>
 
             <ul className="mt-5 space-y-2.5">
@@ -227,24 +224,25 @@ export function PricingSection({
           </div>
 
           <div className="mt-6">
-            {onSelectPlan ? (
+            {onUpgradeClick ? (
               <button
                 type="button"
-                onClick={() => onSelectPlan("PRO")}
-                className={`w-full rounded-xl px-4 py-2.5 text-sm font-bold transition ${
-                  activePlan === "PRO"
-                    ? "bg-amber-500 text-white shadow-sm"
-                    : "bg-slate-900 text-white hover:bg-slate-800"
-                }`}
+                onClick={() => onUpgradeClick(billing)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99]"
               >
-                {activePlan === "PRO" ? "使用中（專業版全功能）" : "升級專業版 ($199/月)"}
+                <CreditCard className="h-4 w-4 text-[#F59E0B]" />
+                <span>
+                  {activePlan === "PRO"
+                    ? `透過綠界提前續費（${billing === "yearly" ? "$1,990/年" : "$199/月"}）`
+                    : `透過綠界付費升級（${billing === "yearly" ? "$1,990/年" : "$199/月"}）`}
+                </span>
               </button>
             ) : (
               <Link
-                href="/admin?shop=shop123"
+                href="/admin?shop=shop123#upgrade"
                 className="block w-full rounded-xl bg-amber-500 px-4 py-2.5 text-center text-sm font-bold text-white shadow-sm transition hover:bg-amber-600"
               >
-                體驗專業版（LINE 私訊 + 多維度）
+                前往綠界付費升級
               </Link>
             )}
           </div>

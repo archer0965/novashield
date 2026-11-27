@@ -202,12 +202,15 @@ export function LandingPricing() {
 
           <div className="mt-8">
             <Link
-              href="/admin?shop=shop123"
+              href="/admin?shop=shop123#upgrade"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#F59E0B] px-5 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-amber-400 active:scale-[0.99]"
             >
-              <span>立即升級專業版</span>
+              <span>立即升級專業版（綠界付款）</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
+            <p className="mt-2.5 text-center text-[11px] text-slate-400">
+              付款成功自動開通・到期前 3 天自動寄送 Email 續費提醒
+            </p>
           </div>
         </div>
       </div>

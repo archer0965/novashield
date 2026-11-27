@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Shield, Sparkles, Store } from "lucide-react";
+import { ExternalLink, LayoutDashboard, Shield, Sparkles, Store } from "lucide-react";
+import { NOVAOS_HUB_URL } from "@/lib/subscription";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -55,6 +56,15 @@ export function Navbar() {
               </Link>
             );
           })}
+          <a
+            href={NOVAOS_HUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-amber-300 hover:text-amber-700 md:inline-flex"
+          >
+            <span>拓新雲端主站</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
         </nav>
       </div>
     </header>
